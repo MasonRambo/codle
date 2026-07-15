@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Codle — Daily Coding Puzzle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+<style>
+/* ===== minimal theme (light + dark) ===== */
+.app{--r:12px;--mono:'JetBrains Mono',monospace;--ui:'Manrope',sans-serif;--head:'Manrope',sans-serif;
+  --bg:#f7f7f8;--panel:#fff;--panel2:#fbfbfc;--text:#17171b;--muted:#74747e;--border:#ececef;
+  --accent:#4f46e5;--accent2:#db2777;--ok:#059669;--ed:#fbfbfc;--gut:#c8c8d0;
+  --kw:#7c3aed;--str:#059669;--num:#0284c7;--fn:#4f46e5;--cmt:#a1a1aa;--onacc:#fff}
+.app.dark{--bg:#0e0e11;--panel:#17171b;--panel2:#121216;--text:#f4f4f5;--muted:#b6b6c0;--border:#26262c;
+  --accent:#818cf8;--accent2:#f472b6;--ok:#34d399;--ed:#121216;--gut:#565663;
+  --kw:#c4b5fd;--str:#6ee7b7;--num:#7dd3fc;--fn:#a5b4fc;--cmt:#8a8a96;--onacc:#101024}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+html{background:#f7f7f8;transition:background .25s}
+html.dark{background:#0e0e11}
+body{color:var(--text);font-family:var(--ui);-webkit-font-smoothing:antialiased;transition:color .25s}
+.app{min-height:100vh;background:var(--bg);transition:background .25s}
+.wrap{max-width:1060px;margin:0 auto;padding:0 20px 60px}
+
+.top{display:flex;align-items:center;justify-content:space-between;padding:18px 0 14px}
+.brand{font-family:var(--head);font-weight:800;font-size:23px;display:flex;align-items:center;gap:11px;letter-spacing:-.02em;color:var(--text)}
+.mark{width:30px;height:30px;border-radius:9px;background:var(--accent);display:flex;align-items:center;justify-content:center;color:var(--onacc);font-family:var(--mono);font-weight:700;font-size:15px}
+.tools{display:flex;align-items:center;gap:8px}
+.ico{height:38px;min-width:38px;padding:0 12px;border-radius:11px;border:1px solid var(--border);background:var(--panel2);display:flex;align-items:center;justify-content:center;gap:6px;color:var(--muted);cursor:pointer;font-weight:700;font-size:14px;font-family:var(--ui);transition:.15s}
+.ico:hover{color:var(--text);border-color:var(--muted)}
+.ico svg{width:17px;height:17px}
+.tgl{width:54px;height:30px;border-radius:99px;border:1px solid var(--border);background:var(--panel2);position:relative;cursor:pointer;flex:none}
+.knob{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--accent);transition:left .18s ease}
+.dark .knob{left:27px}
+
+nav{display:flex;gap:6px;background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:5px;margin-bottom:20px}
+nav button{flex:1;background:none;border:none;color:var(--muted);font-weight:700;font-size:14px;padding:10px;border-radius:10px;cursor:pointer;transition:.15s;font-family:var(--ui)}
+nav button.active{background:var(--panel2);color:var(--text)}
+nav button:hover{color:var(--text)}
+
+.view{display:none;animation:fade .25s ease}
+.view.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.card{background:var(--panel);border:1px solid var(--border);border-radius:var(--r);padding:20px;margin-bottom:16px}
+.card h2{font-family:var(--head);font-size:14px;letter-spacing:.02em;color:var(--muted);margin-bottom:14px;font-weight:700;text-transform:uppercase}
+
+.play{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:880px){.play{grid-template-columns:1fr}}
+
+.metarow{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px}
+.daily{font-family:var(--head);font-weight:800;font-size:16px;color:var(--text)}
+.date{color:var(--muted);font-size:12.5px;margin-top:2px}
+.pills{display:flex;gap:8px}
+.pill{display:flex;align-items:center;gap:7px;padding:8px 13px;border-radius:99px;border:1px solid var(--border);background:var(--panel2);font-size:13px;font-weight:700;color:var(--text)}
+.pill .k{font-family:var(--mono);font-size:14px}
+.pill.acc .k{color:var(--accent)}
+.pdot{width:8px;height:8px;border-radius:50%;background:var(--accent2)}
+
+.probhead{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.diff{padding:4px 10px;border-radius:7px;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;font-family:var(--mono);color:var(--accent2);background:color-mix(in oklab,var(--accent2) 16%,transparent)}
+.ptitle{font-family:var(--head);font-weight:800;font-size:18px;letter-spacing:-.01em;color:var(--text)}
+.tag{font-size:11px;font-weight:700;color:var(--muted);font-family:var(--mono)}
+.pdesc{color:var(--text);line-height:1.6;font-size:13.8px}
+.pdesc code{font-family:var(--mono);font-size:12.5px;background:var(--panel2);border:1px solid var(--border);padding:1px 5px;border-radius:5px;color:var(--accent)}
+.ex{margin-top:12px;background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:11px 13px;font-family:var(--mono);font-size:12.5px;line-height:1.7;white-space:pre-wrap;color:var(--text)}
+.ex .l{color:var(--muted)}
+.hintbox{margin-top:12px;border:1px dashed var(--border);border-radius:10px;overflow:hidden}
+.hintbox .hrow{padding:9px 13px;font-size:12.8px;border-bottom:1px solid var(--border);color:var(--text)}
+.hintbox .hrow:last-child{border-bottom:none}
+.hintbox .hrow b{color:var(--accent2);font-family:var(--mono);margin-right:6px}
+
+.editor{border:1px solid var(--border);border-radius:var(--r);overflow:hidden;background:var(--ed)}
+.edtop{display:flex;align-items:center;justify-content:space-between;padding:9px 14px;border-bottom:1px solid var(--border);background:var(--panel);font-family:var(--mono);font-size:12px;color:var(--muted)}
+.edtabs{display:flex;align-items:center;gap:8px}
+.tabdot{width:11px;height:11px;border-radius:3px;background:var(--accent)}
+.langchip{padding:3px 9px;border-radius:6px;border:1px solid var(--border);background:var(--panel2);color:var(--text);font-weight:600}
+.code{display:flex;font-family:var(--mono);font-size:13px;line-height:1.7;max-height:340px}
+.gutter{padding:14px 0;color:var(--gut);text-align:right;user-select:none;background:color-mix(in oklab,var(--panel) 55%,transparent);min-width:44px}
+.gutter span{display:block;padding:0 12px}
+.ta{flex:1;border:none;outline:none;resize:none;background:transparent;color:var(--text);font-family:var(--mono);font-size:13px;line-height:1.7;padding:14px 16px;white-space:pre;overflow:auto;min-height:240px;tab-size:4;caret-color:var(--accent)}
+.console{padding:11px 14px;border-top:1px solid var(--border);font-family:var(--mono);font-size:12.3px;color:var(--muted);white-space:pre-wrap;min-height:46px;background:var(--panel)}
+.console .ok{color:var(--ok)} .console .bad{color:var(--accent2)} .console .warn{color:var(--num)}
+
+.toolrow{display:flex;align-items:center;justify-content:space-between;margin-top:15px;flex-wrap:wrap;gap:12px}
+.attempts{display:flex;align-items:center;gap:10px}
+.attlabel{font-size:12.5px;color:var(--muted);font-weight:700}
+.atts{display:flex;gap:6px}
+.att{width:24px;height:24px;border-radius:7px;border:2px solid var(--border);background:transparent;transition:.2s;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:12px;font-weight:700}
+.att.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.att.mid{background:var(--accent2);border-color:var(--accent2);color:#fff}
+.att.no{background:var(--muted);border-color:var(--muted);color:var(--bg)}
+.actions{display:flex;gap:9px}
+.btn{padding:11px 16px;border-radius:11px;font-weight:700;font-size:13.5px;cursor:pointer;border:1px solid var(--border);background:var(--panel2);color:var(--text);font-family:var(--ui);display:flex;align-items:center;gap:7px;transition:.15s}
+.btn:hover{border-color:var(--muted)}
+.btn .n{font-family:var(--mono);font-size:11px;padding:1px 6px;border-radius:99px;background:color-mix(in oklab,var(--accent2) 20%,transparent);color:var(--accent2)}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:var(--onacc)}
+.btn-primary:hover{filter:brightness(1.06);border-color:var(--accent)}
+.btn.off{opacity:.45;cursor:not-allowed;pointer-events:none}
+
+.foot{padding:13px 4px 0;display:flex;align-items:center;justify-content:space-between;color:var(--muted);font-size:12px;font-family:var(--mono);flex-wrap:wrap;gap:10px}
+.share{display:flex;align-items:center;gap:8px;cursor:pointer}
+.share:hover{color:var(--text)}
+.sharegrid{display:flex;gap:3px}
+.sq{width:12px;height:12px;border-radius:3px;background:var(--muted);opacity:.4}
+.sq.ok{background:var(--ok);opacity:1}.sq.mid{background:var(--accent2);opacity:1}.sq.no{background:var(--muted);opacity:.55}
+
+.row{display:flex;gap:12px;flex-wrap:wrap}
+.stat{flex:1;min-width:110px;background:var(--panel2);border:1px solid var(--border);border-radius:12px;padding:14px;text-align:center}
+.stat .n{font-family:var(--head);font-size:26px;font-weight:800;color:var(--text)}
+.stat .l{font-size:12px;color:var(--muted);margin-top:2px}
+.stat .n.accent{color:var(--accent)} .stat .n.ok{color:var(--ok)}
+.share-box{background:var(--panel2);border:1px dashed var(--border);border-radius:12px;padding:16px;font-family:var(--mono);font-size:14px;white-space:pre-wrap;line-height:1.7;color:var(--text)}
+.win-banner{background:color-mix(in oklab,var(--ok) 16%,transparent);border:1px solid var(--ok);border-radius:12px;padding:14px 16px;margin-bottom:16px;font-weight:800;font-family:var(--head);display:none;color:var(--text)}
+.win-banner.show{display:block}
+
+.vs{display:flex;align-items:stretch;gap:12px}
+.player{flex:1;background:var(--panel2);border:1px solid var(--border);border-radius:12px;padding:16px;text-align:center}
+.player.win{border-color:var(--ok);box-shadow:0 0 0 1px var(--ok) inset}
+.player .av{width:52px;height:52px;border-radius:50%;margin:0 auto 8px;display:grid;place-items:center;font-family:var(--head);font-weight:800;font-size:20px;color:#fff}
+.player .name{font-weight:700;color:var(--text)} .player .sub{font-size:12px;color:var(--muted)}
+.player .grid{margin:12px 0 6px;font-family:var(--mono);font-size:18px;letter-spacing:2px}
+.player .score{font-family:var(--head);font-size:22px;font-weight:800;margin-top:6px;color:var(--text)}
+.vs-mid{display:grid;place-items:center;font-family:var(--head);font-weight:800;color:var(--muted);font-size:15px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:11px 8px;border-bottom:1px solid var(--border);font-size:14px;color:var(--text)}
+th{color:var(--muted);font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+td .rank{font-family:var(--head);font-weight:800;color:var(--accent)}
+tr:last-child td{border-bottom:none}
+.you-row{background:var(--panel2)}
+
+.step{display:flex;gap:14px;margin-bottom:16px}
+.step .num{flex-shrink:0;width:30px;height:30px;border-radius:9px;background:var(--panel2);border:1px solid var(--border);display:grid;place-items:center;font-family:var(--head);font-weight:800;color:var(--accent)}
+.step h3{font-size:15px;margin-bottom:2px;color:var(--text)} .step p{font-size:13.5px;color:var(--muted)}
+.endpoint-list{list-style:none;display:flex;flex-direction:column;gap:8px}
+.endpoint-list li{background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:11px 13px;font-size:13px;color:var(--text)}
+.endpoint-list .m{color:var(--muted)}
+code{background:var(--panel2);border:1px solid var(--border);padding:2px 7px;border-radius:6px;font-family:var(--mono);font-size:12.5px;color:var(--accent)}
+.flow{background:var(--panel2);border:1px solid var(--border);border-radius:12px;padding:16px;font-family:var(--mono);font-size:12.5px;color:var(--muted);white-space:pre;overflow-x:auto;line-height:1.6}
+.note{font-size:12px;color:var(--muted);margin-top:14px}
+
+.overlay{position:fixed;inset:0;background:color-mix(in oklab,var(--bg) 80%,#000);backdrop-filter:blur(7px);z-index:100;display:grid;place-items:center;padding:20px;animation:fade .2s ease}
+.overlay.hide{display:none}
+.modal{background:var(--panel);border:1px solid var(--border);border-radius:20px;padding:32px;max-width:460px;width:100%;text-align:center;box-shadow:0 24px 70px rgba(0,0,0,.35)}
+.modal .mlogo{width:58px;height:58px;border-radius:15px;background:var(--accent);color:var(--onacc);font-family:var(--mono);display:grid;place-items:center;font-size:26px;font-weight:700;margin:0 auto 16px}
+.modal h1{font-family:var(--head);font-size:30px;font-weight:800;letter-spacing:-.02em;margin-bottom:4px;color:var(--text)}
+.modal .sub{color:var(--muted);font-size:14px;margin-bottom:20px}
+.modal .m-prob{background:var(--panel2);border:1px solid var(--border);border-radius:13px;padding:14px;margin-bottom:20px}
+.modal .m-prob .d{font-size:11px;color:var(--muted);font-weight:700;font-family:var(--mono);letter-spacing:.05em}
+.modal .m-prob .t{font-family:var(--head);font-size:16px;font-weight:800;margin:5px 0 9px;color:var(--text)}
+.modal .m-badges{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;align-items:center}
+.modal .rules{text-align:left;font-size:13px;color:var(--muted);margin-bottom:20px;display:flex;flex-direction:column;gap:9px}
+.modal .rules div{display:flex;gap:9px;align-items:flex-start}
+.modal .rules b{color:var(--text);font-weight:700}
+.modal .warn{font-size:12.5px;color:var(--accent2);margin-bottom:16px;font-weight:600}
+.mock-tag{display:inline-block;font-size:9px;font-weight:700;letter-spacing:.5px;color:var(--accent2);border:1px solid var(--accent2);border-radius:5px;padding:1px 6px;margin-left:8px;vertical-align:middle;font-family:var(--mono)}
+
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:var(--text);color:var(--bg);padding:11px 20px;border-radius:99px;font-weight:700;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:120}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="app app--minimal light" id="app">
+
+<!-- start overlay -->
+<div class="overlay" id="startOverlay">
+  <div class="modal">
+    <div class="mlogo">/</div>
+    <h1>Codle</h1>
+    <div class="sub" id="mDate">Wednesday, July 15 · Daily puzzle</div>
+    <div class="m-prob">
+      <div class="d">TODAY'S CHALLENGE</div>
+      <div class="t" id="mTitle">Loading…</div>
+      <div class="m-badges" id="mBadges"></div>
+    </div>
+    <div class="rules">
+      <div>🐍 <span><b>Solve in Python, in-browser.</b> Read the prompt, write Python 3 — you never leave the site.</span></div>
+      <div>🎯 <span><b>6 attempts max.</b> Each Submit runs the hidden tests and counts as a guess.</span></div>
+      <div>💡 <span><b>3 hints available.</b> Each hint used trims your final score.</span></div>
+      <div>⚡ <span><b>Fewer attempts + faster time = higher score.</b> Same puzzle for everyone.</span></div>
+    </div>
+    <div class="warn">⏱ The timer starts the moment you press Start.</div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center" id="startBtn">Start today's puzzle</button>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="top">
+    <div class="brand"><span class="mark">/</span><span>Codle</span> <span class="mock-tag">MOCKUP</span></div>
+    <div class="tools">
+      <div class="ico" data-view="how" title="How to play">?</div>
+      <div class="ico" data-view="stats" title="Stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 20V11M12 20V4M18 20V14"></path></svg></div>
+      <div class="tgl" id="themeToggle" title="Toggle light / dark"><span class="knob"></span></div>
+    </div>
+  </div>
+
+  <nav>
+    <button class="active" data-view="today">Play</button>
+    <button data-view="versus">Versus</button>
+    <button data-view="stats">Stats</button>
+    <button data-view="how">How it works</button>
+  </nav>
+
+  <!-- ============ PLAY ============ -->
+  <section class="view active" id="today">
+    <div class="metarow">
+      <div>
+        <div class="daily" id="dailyNo">Daily Challenge #248</div>
+        <div class="date" id="dailyDate">Wednesday, July 15 · Python 3</div>
+      </div>
+      <div class="pills">
+        <div class="pill"><span class="pdot"></span>Streak <span class="k" id="streakNum">7</span></div>
+        <div class="pill acc"><span class="pdot"></span><span class="k" id="timer">00:00</span></div>
+      </div>
+    </div>
+
+    <div class="win-banner" id="winBanner"></div>
+
+    <div class="play">
+      <div class="card">
+        <div class="probhead">
+          <span class="diff" id="diff">Medium</span>
+          <span class="ptitle" id="probTitle">Loading…</span>
+        </div>
+        <div id="tags" style="margin-bottom:10px"></div>
+        <div class="pdesc" id="probBody"></div>
+        <div class="hintbox" id="hintBox" style="display:none"></div>
+      </div>
+
+      <div class="card" style="padding:0;overflow:hidden">
+        <div class="editor" style="border:none;border-radius:0">
+          <div class="edtop">
+            <div class="edtabs"><span class="tabdot"></span>solution.py</div>
+            <div class="edtabs"><span class="langchip">Python 3</span></div>
+          </div>
+          <div class="code">
+            <div class="gutter" id="gutter"><span>1</span></div>
+            <textarea class="ta" id="code" spellcheck="false"></textarea>
+          </div>
+          <div class="console" id="console">Booting Python runtime…</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="toolrow">
+      <div class="attempts">
+        <span class="attlabel">Submissions</span>
+        <div class="atts" id="atts"></div>
+      </div>
+      <div class="actions">
+        <div class="btn" id="hintBtn">💡 Hint<span class="n" id="hintCount">3</span></div>
+        <div class="btn" id="runBtn">▶ Run</div>
+        <div class="btn btn-primary" id="submitBtn">Submit</div>
+      </div>
+    </div>
+
+    <div class="foot">
+      <span id="countdown">Next puzzle in 00:00:00</span>
+      <div class="share" id="footShare">
+        <div class="sharegrid" id="footGrid"><span class="sq no"></span><span class="sq no"></span><span class="sq no"></span></div>
+        Share result
+      </div>
+    </div>
+
+    <div class="card" id="resultCard" style="display:none;margin-top:16px">
+      <h2>Today's result</h2>
+      <div class="row" style="margin-bottom:14px">
+        <div class="stat"><div class="n ok" id="rAttempts">–</div><div class="l">Attempts</div></div>
+        <div class="stat"><div class="n accent" id="rTime">–</div><div class="l">Solve time</div></div>
+        <div class="stat"><div class="n" id="rHints">0</div><div class="l">Hints used</div></div>
+        <div class="stat"><div class="n" id="rScore">–</div><div class="l">Points</div></div>
+      </div>
+      <div class="share-box" id="shareGrid"></div>
+      <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:12px" id="shareBtn">📋 Copy share result</button>
+    </div>
+  </section>
+
+  <!-- ============ VERSUS ============ -->
+  <section class="view" id="versus">
+    <div class="card">
+      <h2>Head-to-head · Today</h2>
+      <div class="vs">
+        <div class="player win">
+          <div class="av" style="background:var(--accent)">R</div>
+          <div class="name">rambo (you)</div>
+          <div class="sub" id="vsMeSub">not solved yet</div>
+          <div class="grid" id="vsMeGrid">⬜⬜⬜⬜⬜⬜</div>
+          <div class="score" style="color:var(--ok)" id="vsMeScore">– pts</div>
+        </div>
+        <div class="vs-mid">VS</div>
+        <div class="player">
+          <div class="av" style="background:var(--accent2)">A</div>
+          <div class="name">alex_codes</div>
+          <div class="sub">5 attempts · 22:10</div>
+          <div class="grid">🟨🟥🟨🟨🟩⬜</div>
+          <div class="score">120 pts</div>
+        </div>
+      </div>
+      <div class="note">First to pass all tests with the fewest attempts wins the day.</div>
+    </div>
+    <div class="card">
+      <h2>This week's duel</h2>
+      <div class="row">
+        <div class="stat"><div class="n ok">4</div><div class="l">Your wins</div></div>
+        <div class="stat"><div class="n">2</div><div class="l">Alex's wins</div></div>
+        <div class="stat"><div class="n accent">1</div><div class="l">Ties</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Friend leaderboard</h2>
+      <table>
+        <thead><tr><th>#</th><th>Coder</th><th>Streak</th><th>Avg attempts</th><th>Points</th></tr></thead>
+        <tbody>
+          <tr class="you-row"><td><span class="rank">1</span></td><td>rambo (you)</td><td>🔥 7</td><td>2.9</td><td>1,840</td></tr>
+          <tr><td>2</td><td>alex_codes</td><td>🔥 6</td><td>3.4</td><td>1,610</td></tr>
+          <tr><td>3</td><td>priya.dev</td><td>🔥 3</td><td>3.8</td><td>1,120</td></tr>
+          <tr><td>4</td><td>sam_wong</td><td>💤 0</td><td>4.1</td><td>905</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ============ STATS ============ -->
+  <section class="view" id="stats">
+    <div class="card">
+      <h2>Your play stats</h2>
+      <div class="row">
+        <div class="stat"><div class="n">63</div><div class="l">Played</div></div>
+        <div class="stat"><div class="n ok">89%</div><div class="l">Win rate</div></div>
+        <div class="stat"><div class="n accent">7</div><div class="l">Current streak</div></div>
+        <div class="stat"><div class="n">21</div><div class="l">Max streak</div></div>
+      </div>
+    </div>
+    <div class="card"><h2>Attempt distribution</h2><div id="dist"></div></div>
+    <div class="card">
+      <h2>LeetCode progress <span class="mock-tag">via /:username/solved</span></h2>
+      <div class="row">
+        <div class="stat"><div class="n" style="color:var(--str)">142</div><div class="l">Easy</div></div>
+        <div class="stat"><div class="n" style="color:var(--num)">98</div><div class="l">Medium</div></div>
+        <div class="stat"><div class="n" style="color:var(--accent2)">24</div><div class="l">Hard</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ HOW ============ -->
+  <section class="view" id="how">
+    <div class="card">
+      <h2>Self-contained — you never leave the site</h2>
+      <p style="color:var(--muted);font-size:14px">The problem, editor, and judge all live here. Read the prompt, write Python,
+      hit Submit — Codle runs your code against hidden test cases <b>in your browser</b> (via Pyodide) and grades it.
+      Wordle-style: one shared daily puzzle, up to 6 attempts, fewer + faster = higher score, spoiler-free emoji grid to share.</p>
+    </div>
+    <div class="card">
+      <h2>Where each piece comes from</h2>
+      <div class="step"><div class="num">1</div><div><h3>Problem content</h3>
+        <p>alfa-leetcode-api's <code>GET /daily</code> and <code>GET /select?titleSlug=</code> supply title, difficulty, tags and description — real LeetCode problems, no LeetCode visit.</p></div></div>
+      <div class="step"><div class="num">2</div><div><h3>The editor & Python judge</h3>
+        <p>Pyodide runs CPython compiled to WebAssembly right in the page, so your Python 3 solution is executed and graded locally. No server round-trip, no LeetCode.</p></div></div>
+      <div class="step"><div class="num">3</div><div><h3>Score, streak & share</h3>
+        <p>Score = base(difficulty) − attempt penalty − time penalty − hint penalty. Streak bumps on a solve; result becomes an emoji grid.</p></div></div>
+      <div class="step"><div class="num">4</div><div><h3>Versus your friends</h3>
+        <p>Daily results sync to the Versus view + leaderboard.</p></div></div>
+    </div>
+    <div class="card">
+      <h2>API endpoints used</h2>
+      <ul class="endpoint-list">
+        <li><code>GET /daily</code> <span class="m">— shared puzzle of the day</span></li>
+        <li><code>GET /select?titleSlug=…</code> <span class="m">— full description, examples, constraints</span></li>
+        <li><code>GET /problems?difficulty=…&tags=…</code> <span class="m">— optional practice / archive mode</span></li>
+        <li><code>GET /:username/solved</code> <span class="m">— easy/med/hard totals for Stats</span></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>Architecture sketch</h2>
+      <div class="flow">┌─────────────────────────────┐
+│          Codle (one site)   │
+│  problem view · editor · UI │
+└───┬──────────────┬──────────┘
+    │ /daily,/select│ Submit
+    ▼               ▼
+alfa-leetcode-api   Pyodide (CPython → WASM, in-browser Python judge)
+    │
+    ▼
+game store: users · daily_results · streaks · friendships</div>
+      <div class="note">Flip <code>USE_MOCK=false</code> and set <code>API_BASE</code> to your own alfa-leetcode-api instance to pull live problems.</div>
+    </div>
+  </section>
+</div>
+</div>
+
+<div class="toast" id="toast">Copied ✓</div>
+
+<script>
+/* ================= config ================= */
+const USE_MOCK = true;
+const API_BASE = "https://alfa-leetcode-api.onrender.com";
+const ME = "rambo";
+
+/* Python problem bank */
+const PROBLEM = {
+  no: 248,
+  date: "2026-07-15",
+  title: "Longest Substring Without Repeating Characters",
+  slug: "longest-substring-without-repeating-characters",
+  difficulty: "Medium",
+  tags: ["Hash Table","String","Sliding Window"],
+  descHTML: `<p>Given a string <code>s</code>, return the length of the <b>longest substring</b> without repeating characters.</p>`,
+  examples: [
+    {in:'s = "abcabcbb"', out:"3", note:'The answer is "abc", length 3.'},
+    {in:'s = "bbbbb"',    out:"1", note:'The answer is "b", length 1.'}
+  ],
+  hints: [
+    "Think about a sliding window with two pointers, left and right.",
+    "Keep a set of characters currently in the window; expand right, and shrink from the left when you hit a duplicate.",
+    "Track the max window size (right − left + 1) as you go."
+  ],
+  fn: "lengthOfLongestSubstring",
+  starter: `def lengthOfLongestSubstring(s):\n    # write your solution here\n    `,
+  visible: [ [["abcabcbb"],3], [["bbbbb"],1] ],
+  hidden:  [ [["abcabcbb"],3], [["bbbbb"],1], [["pwwkew"],3], [[""],0], [[" "],1],
+             [["dvdf"],3], [["abba"],2], [["tmmzuxt"],5], [["aab"],2], [["au"],2] ]
+};
+
+/* ================= Python judge (Pyodide) ================= */
+let pyodide=null, pyReady=false;
+const HARNESS = `
+import json
+res = {}
+ns = {}
+try:
+    exec(__user_code, ns)
+except Exception as e:
+    res = {"state":"wrong","msg":"Syntax error: "+str(e)}
+else:
+    fn = ns.get(__fn_name)
+    if not callable(fn):
+        res = {"state":"wrong","msg":"No function named %s() found."%__fn_name}
+    else:
+        tests = json.loads(__tests_json)
+        passed = 0
+        for i in range(len(tests)):
+            args, exp = tests[i]
+            try:
+                got = fn(*args)
+            except Exception as e:
+                res = {"state":"wrong","passed":passed,"total":len(tests),"msg":"Runtime error on test %d: %s"%(i+1,e)}
+                break
+            if got == exp:
+                passed += 1
+            else:
+                res = {"state":"partial","passed":passed,"total":len(tests),"msg":"Failed test %d\\n  input:    %s\\n  expected: %s\\n  got:      %s"%(i+1, json.dumps(args)[1:-1], json.dumps(exp), json.dumps(got))}
+                break
+        else:
+            res = {"state":"solved","passed":len(tests),"total":len(tests),"msg":"All %d tests passed"%len(tests)}
+json.dumps(res)
+`;
+async function bootPython(){
+  try{
+    pyodide = await loadPyodide({indexURL:"https://cdn.jsdelivr.net/pyodide/v0.26.4/full/"});
+    pyReady = true;
+    log("Python 3 ready ✓  Write your solution and hit Run.","ok");
+  }catch(e){ log("Couldn't load the Python runtime (needs internet). "+e,"bad"); }
+}
+async function runTests(code, fnName, tests){
+  if(!pyReady) return {state:"wrong",msg:"Python runtime still loading — try again in a moment."};
+  pyodide.globals.set("__user_code", code);
+  pyodide.globals.set("__fn_name", fnName);
+  pyodide.globals.set("__tests_json", JSON.stringify(tests));
+  try{
+    const out = await pyodide.runPythonAsync(HARNESS);
+    return JSON.parse(out);
+  }catch(e){ return {state:"wrong",msg:String(e).split("\\n").slice(-3).join("\\n")}; }
+}
+
+/* ================= state ================= */
+let attempts=[], solved=false, hintsUsed=0, startTs=Date.now(), timerInt=null, busy=false;
+
+/* ================= fetch stubs ================= */
+async function getDaily(){
+  if(USE_MOCK) return PROBLEM;
+  const meta=await(await fetch(`${API_BASE}/daily`)).json();
+  const full=await(await fetch(`${API_BASE}/select?titleSlug=${meta.titleSlug}`)).json();
+  return {...PROBLEM,title:meta.questionTitle,slug:meta.titleSlug,difficulty:meta.difficulty,
+          tags:(meta.topicTags||[]).map(t=>t.name),descHTML:full.question};
+}
+
+/* ================= helpers ================= */
+const attClass=s=>({solved:"ok",partial:"mid",wrong:"no"}[s]||"");
+const attChar=s=>({solved:"✓",partial:"±",wrong:"×"}[s]||"");
+const emoji=s=>({solved:"🟩",partial:"🟨",wrong:"🟥"}[s]||"⬜");
+const basePts=d=>({Easy:100,Medium:200,Hard:300}[d]||200);
+function fmt(sec){return String(Math.floor(sec/60)).padStart(2,"0")+":"+String(sec%60).padStart(2,"0");}
+function tick(){document.getElementById("timer").textContent=fmt(Math.floor((Date.now()-startTs)/1000));}
+function countdown(){
+  const now=new Date(), mid=new Date(now); mid.setHours(24,0,0,0);
+  let s=Math.floor((mid-now)/1000);
+  const h=String(Math.floor(s/3600)).padStart(2,"0"); s%=3600;
+  document.getElementById("countdown").textContent=`Next puzzle in ${h}:${String(Math.floor(s/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`;
+}
+function renderAtts(){
+  const el=document.getElementById("atts"); el.innerHTML="";
+  for(let i=0;i<6;i++){const st=attempts[i];el.innerHTML+=`<span class="att ${st?attClass(st):''}">${st?attChar(st):''}</span>`;}
+  const g=attempts.slice(0,3).map(attClass); while(g.length<3) g.push("no");
+  document.getElementById("footGrid").innerHTML=g.map(c=>`<span class="sq ${c}"></span>`).join("");
+}
+function syncGutter(){
+  const n=document.getElementById("code").value.split("\n").length;
+  document.getElementById("gutter").innerHTML=Array.from({length:n},(_,i)=>`<span>${i+1}</span>`).join("");
+}
+
+async function renderProblem(){
+  const d=await getDaily();
+  document.getElementById("probTitle").textContent=d.title;
+  document.getElementById("diff").textContent=d.difficulty;
+  document.getElementById("dailyNo").textContent=`Daily Challenge #${d.no}`;
+  document.getElementById("tags").innerHTML=d.tags.map(t=>`<span class="tag"># ${t}  </span>`).join("");
+  let html=d.descHTML;
+  d.examples.forEach(ex=>{ html+=`<div class="ex"><span class="l">Input:  </span>${ex.in}\n<span class="l">Output: </span>${ex.out}${ex.note?`\n<span class="l">Note:   </span>${ex.note}`:""}</div>`; });
+  document.getElementById("probBody").innerHTML=html;
+  document.getElementById("code").value=d.starter; syncGutter();
+  document.getElementById("mTitle").textContent=d.title;
+  document.getElementById("mBadges").innerHTML=`<span class="diff">${d.difficulty}</span>`+d.tags.map(t=>`<span class="tag"> # ${t}</span>`).join("");
+}
+
+function computeScore(){
+  const used=attempts.length, secs=Math.floor((Date.now()-startTs)/1000);
+  const pts=Math.max(20, basePts(PROBLEM.difficulty)-(used-1)*30-Math.floor(secs/60)*3-hintsUsed*15);
+  return {used,secs,pts};
+}
+function onSolve(){
+  solved=true;
+  ["submitBtn","runBtn","hintBtn"].forEach(id=>document.getElementById(id).classList.add("off"));
+  clearInterval(timerInt);
+  const {used,secs,pts}=computeScore();
+  const b=document.getElementById("winBanner");
+  b.textContent=`Solved in ${used} attempt${used>1?"s":""} · ${fmt(secs)} · +${pts} pts 🎉  Streak now 8 🔥`;
+  b.classList.add("show");
+  document.getElementById("resultCard").style.display="block";
+  document.getElementById("rAttempts").textContent=used;
+  document.getElementById("rTime").textContent=fmt(secs);
+  document.getElementById("rHints").textContent=hintsUsed;
+  document.getElementById("rScore").textContent="+"+pts;
+  const grid=attempts.map(emoji).join("")+"⬜".repeat(Math.max(0,6-attempts.length));
+  document.getElementById("shareGrid").textContent=
+    `Codle #${PROBLEM.no} — ${PROBLEM.difficulty}\n${grid}  ${used}/6\n🔥 8 day streak   ⏱ ${fmt(secs)}   💡 ${hintsUsed}\ncodle.app`;
+  document.getElementById("vsMeSub").textContent=`${used} attempts · ${fmt(secs)}`;
+  document.getElementById("vsMeGrid").textContent=grid;
+  document.getElementById("vsMeScore").textContent=pts+" pts";
+}
+
+/* ================= actions ================= */
+const con=document.getElementById("console");
+const log=(m,c)=>con.innerHTML=`<span class="${c||''}">${m}</span>`;
+
+document.getElementById("runBtn").onclick=async()=>{
+  if(solved||busy) return;
+  busy=true; log("Running examples…");
+  const r=await runTests(document.getElementById("code").value,PROBLEM.fn,PROBLEM.visible);
+  if(r.state==="solved") log("✓ Passed all visible examples. Hit Submit to lock in an attempt.","ok");
+  else log(r.msg,r.state==="wrong"?"bad":"warn");
+  busy=false;
+};
+document.getElementById("submitBtn").onclick=async()=>{
+  if(solved||busy) return;
+  busy=true; log("Submitting to the judge…");
+  const r=await runTests(document.getElementById("code").value,PROBLEM.fn,PROBLEM.hidden);
+  if(!pyReady){ busy=false; return; }
+  attempts.push(r.state); renderAtts();
+  if(r.state==="solved"){ log(`✓ Accepted — ${r.passed}/${r.total} tests.`,"ok"); onSolve(); }
+  else{
+    log(`Attempt ${attempts.length}/6 — ${r.msg}`,r.state==="wrong"?"bad":"warn");
+    if(attempts.length>=6){ document.getElementById("submitBtn").classList.add("off"); clearInterval(timerInt);
+      log("Out of attempts for today. Come back tomorrow!","bad"); solved=true; }
+  }
+  busy=false;
+};
+document.getElementById("hintBtn").onclick=()=>{
+  if(solved||hintsUsed>=PROBLEM.hints.length) return;
+  hintsUsed++;
+  document.getElementById("hintCount").textContent=PROBLEM.hints.length-hintsUsed;
+  const box=document.getElementById("hintBox"); box.style.display="block";
+  box.innerHTML=PROBLEM.hints.slice(0,hintsUsed).map((h,i)=>`<div class="hrow"><b>Hint ${i+1}</b>${h}</div>`).join("");
+  if(hintsUsed>=PROBLEM.hints.length) document.getElementById("hintBtn").classList.add("off");
+};
+
+/* tabs + tool icons */
+function goto(v){
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.view===v));
+  document.querySelectorAll(".view").forEach(s=>s.classList.toggle("active",s.id===v));
+}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>goto(b.dataset.view));
+document.querySelectorAll(".ico[data-view]").forEach(b=>b.onclick=()=>goto(b.dataset.view));
+
+/* theme */
+const app=document.getElementById("app");
+document.getElementById("themeToggle").onclick=()=>{
+  const dark=app.classList.toggle("dark"); app.classList.toggle("light");
+  document.documentElement.classList.toggle("dark",dark);
+};
+
+/* editor */
+const codeEl=document.getElementById("code");
+codeEl.addEventListener("input",syncGutter);
+codeEl.addEventListener("keydown",e=>{
+  if(e.key==="Tab"){e.preventDefault();const t=e.target,s=t.selectionStart;
+    t.value=t.value.slice(0,s)+"    "+t.value.slice(t.selectionEnd);t.selectionStart=t.selectionEnd=s+4;syncGutter();}
+});
+
+/* toast + share */
+function toast(m){const t=document.getElementById("toast");t.textContent=m;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),1600);}
+function doShare(){navigator.clipboard?.writeText(document.getElementById("shareGrid").textContent||"Codle — play at codle.app");toast(solved?"Copied ✓":"Solve it first to share!");}
+document.getElementById("shareBtn").onclick=doShare;
+document.getElementById("footShare").onclick=doShare;
+
+/* dist */
+(function(){const data={1:4,2:11,3:19,4:14,5:8,6:5,"X":2};const max=Math.max(...Object.values(data));
+  document.getElementById("dist").innerHTML=Object.entries(data).map(([k,v])=>{const w=Math.round(v/max*100);const hi=k==="3";
+    return `<div style="display:flex;align-items:center;gap:10px;margin:6px 0"><div style="width:16px;color:var(--muted);font-weight:700;font-family:var(--mono)">${k}</div>
+      <div style="flex:1;background:var(--panel2);border-radius:6px;overflow:hidden;border:1px solid var(--border)"><div style="width:${Math.max(w,10)}%;background:${hi?'var(--ok)':'var(--muted)'};color:#fff;padding:3px 8px;font-size:12px;font-weight:700;text-align:right;border-radius:6px">${v}</div></div></div>`;
+  }).join("");})();
+
+/* start gate */
+function startGame(){
+  document.getElementById("startOverlay").classList.add("hide");
+  startTs=Date.now(); timerInt=setInterval(tick,1000); tick();
+  if(pyReady && con.textContent.startsWith("Booting")) log("Python 3 ready ✓  Write your solution and hit Run.","ok");
+}
+document.getElementById("startBtn").onclick=startGame;
+
+/* boot */
+renderProblem(); renderAtts(); syncGutter();
+document.getElementById("timer").textContent="00:00";
+countdown(); setInterval(countdown,1000);
+bootPython();
+</script>
+</body>
+</html>
